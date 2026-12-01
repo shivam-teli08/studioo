@@ -15,12 +15,14 @@ function createProjectPrompt(context, question) {
     USER QUESTION:
     ${question}
     Instructions:
-    1. Answer based on the provided repository information.
-    2. Do not invent information.
-    3. If information is missing, clearly mention it.
-    4. Give practical and clear answers.
+    1. Analyze the provided project information and answer the user's question based on that information.
+    2. If the information is insufficient to answer the question, respond with "Insufficient information to answer the question."
+    3. Provide your answer in a clear and concise manner.
+    4. Do not make assumptions or provide information that is not present in the provided context.
+    5.and just answer the question in a concise manner
     `;
 }
+
 router.post('/sync-collabrators',async (req,res)=>{
     const {projectId} = req.params;
     if(!projectId){
