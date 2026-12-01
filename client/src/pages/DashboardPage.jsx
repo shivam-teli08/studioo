@@ -152,6 +152,7 @@ export default function DashboardPage() {
               {project.defaultBranch && <span>⑂ {project.defaultBranch}</span>}
             </div>
             <div className="project-stats"><span>☆ {project.stars || 0}</span><span>⑂ {project.forks || 0} forks</span>{project.githubUpdatedAt && <span>Updated {new Date(project.githubUpdatedAt).toLocaleDateString()}</span>}</div>
+            <button className="context-action" onClick={() => navigate(`/projects/${project._id}/kanban`)}>▦ Open Kanban board <b>→</b></button>
             <button className="context-action" onClick={() => { setContextProject(project); setContextQuestion(""); setContextResult(null); setContextError(""); }}>✳ Generate project context <b>→</b></button>
           </article>)}
         </div> : <div className="workspace-empty project-empty"><div className="empty-illustration"><span>✳</span><i /><b /></div><h2>Your next project starts here.</h2><p>Choose a GitHub repository to give your work a home.</p><button className="text-action" onClick={openRepoPicker} disabled={!user?.githubConnected}>Choose a repository <b>→</b></button></div>}
