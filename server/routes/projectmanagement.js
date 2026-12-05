@@ -4,6 +4,9 @@ import Project from '../models/projectSchema.js';
 import { passRequiredDatatoContextGenerator } from '../github/getDataforContext.js';
 import llm from '../ai/model.js'
 import { requireAuth } from '../middleware/requireAuth.js';
+import {PDFDocument} from 'pdfkit';
+import fs from 'fs';
+import path from 'path';
 const router = Router();
 router.use(requireAuth);
 function createProjectPrompt(context, question) {
@@ -61,7 +64,20 @@ router.post('/generate-context',async(req,res)=>{
         const data = await passRequiredDatatoContextGenerator(project._id, req.userId, owner, repo);
         const prompt = createProjectPrompt(data, question || 'Tell me the current status of the project');
         const context = await llm.invoke(prompt);
-        return res.status(200).json({message: 'Context generated successfully', context: context});
+        // Generate a PDF with the context
+        const doc = new PDFDocument();
+        doc.pipe(fs.createWriteStream('context.pdf'));
+        doc.text(context);
+        doc.end();
+         const filePath = path.join(
+            process.cwd(),
+            'uploads',
+            `project-${projectId}.pdf`
+        );
+        return res.download(filePath, `project-${projectId}.pdf`);
+        //server pay send karna hoga iska url to the client for download
+        // return res.status(200).json({message: 'Context generated successfully', context: context});
+        
     }catch(error){
         console.error('Error generating context:', error);
         return res.status(500).json({error: 'Internal server error'});
