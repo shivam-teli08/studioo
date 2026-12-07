@@ -6,7 +6,6 @@ import llm from '../ai/model.js'
 import { requireAuth } from '../middleware/requireAuth.js';
 import {PDFDocument} from 'pdfkit';
 import fs from 'fs';
-import path from 'path';
 const router = Router();
 router.use(requireAuth);
 function createProjectPrompt(context, question) {
@@ -17,12 +16,10 @@ function createProjectPrompt(context, question) {
     ${JSON.stringify(context)}
     USER QUESTION:
     ${question}
-    Instructions:
-    1. Analyze the provided project information and answer the user's question based on that information.
-    2. If the information is insufficient to answer the question, respond with "Insufficient information to answer the question."
-    3. Provide your answer in a clear and concise manner.
-    4. Do not make assumptions or provide information that is not present in the provided context.
-    5.and just answer the question in a concise manner
+    Fill every field in the required output schema using only the repository information.
+    The answer field should directly and concisely answer the user's question. If the information
+    is insufficient, say so in answer. For other fields, use "unknown" when the repository data
+    does not provide the information. Do not infer facts that are not present in the data.
     `;
 }
 
@@ -64,20 +61,15 @@ router.post('/generate-context',async(req,res)=>{
         const data = await passRequiredDatatoContextGenerator(project._id, req.userId, owner, repo);
         const prompt = createProjectPrompt(data, question || 'Tell me the current status of the project');
         const context = await llm.invoke(prompt);
+        console.log('Generated context:', context);
         // Generate a PDF with the context
         const doc = new PDFDocument();
         doc.pipe(fs.createWriteStream('context.pdf'));
-        doc.text(context);
+        doc.text(Object.entries(context)
+            .map(([key, value]) => `${key}: ${value}`)
+            .join('\n\n'));
         doc.end();
-         const filePath = path.join(
-            process.cwd(),
-            'uploads',
-            `project-${projectId}.pdf`
-        );
-        return res.download(filePath, `project-${projectId}.pdf`);
-        //server pay send karna hoga iska url to the client for download
-        // return res.status(200).json({message: 'Context generated successfully', context: context});
-        
+        return res.status(200).json({ context });
     }catch(error){
         console.error('Error generating context:', error);
         return res.status(500).json({error: 'Internal server error'});

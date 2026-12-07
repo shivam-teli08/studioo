@@ -1,9 +1,12 @@
-import {Ollama} from "@langchain/ollama";
+import { ChatOllama } from "@langchain/ollama";
+import outputSchema from "./outputSchema.js";
 
-const llm = new Ollama({
-    model: process.env.OLLAMA_MODEL,
-    tempreture : 0.9, // Because we want to generate more creative responses
-    maxretries:2
-})
+const chatOllama = new ChatOllama({
+  model: process.env.OLLAMA_MODEL,
+  temperature: 0.2,
+  maxRetries: 2,
+});
+
+const llm = chatOllama.withStructuredOutput(outputSchema);
 
 export default llm;

@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const contextSchema = z.object({
+
+const contextSchema = z.object({
+  answer: z
+    .string()
+    .describe("A concise answer to the user's question, based only on the repository information. Say when the information is insufficient."),
   purpose: z
     .string()
     .describe("What the project is and who it is for. Write 'unknown' if the data doesn't say."),
@@ -17,3 +21,5 @@ export const contextSchema = z.object({
     .string()
     .describe("Planned work visible in issues or the README."),
 });
+
+export default contextSchema;
