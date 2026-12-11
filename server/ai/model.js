@@ -1,12 +1,10 @@
-import { ChatOllama } from "@langchain/ollama";
-import outputSchema from "./outputSchema.js";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 
-const chatOllama = new ChatOllama({
-  model: process.env.OLLAMA_MODEL,
+const llm = new ChatGoogleGenerativeAI({
+  apiKey: process.env.GOOGLE_API_KEY,
+  model: process.env.GEMINI_MODEL || "gemini-3.1-flash-lite",
   temperature: 0.2,
   maxRetries: 2,
 });
-
-const llm = chatOllama.withStructuredOutput(outputSchema);
 
 export default llm;

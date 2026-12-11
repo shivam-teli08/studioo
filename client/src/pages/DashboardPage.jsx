@@ -18,6 +18,7 @@ export default function DashboardPage() {
   const [pickerError, setPickerError] = useState("");
   const [contextProject, setContextProject] = useState(null);
   const [contextQuestion, setContextQuestion] = useState("");
+  const [readmeUrl, setReadmeUrl] = useState("");
   const [contextResult, setContextResult] = useState(null);
   const [contextLoading, setContextLoading] = useState(false);
   const [contextError, setContextError] = useState("");
@@ -92,11 +93,11 @@ export default function DashboardPage() {
     setContextError("");
     setContextResult(null);
     try {
-      const result = await api("/project-management/generate-context", {
+      const result = await api(`/project-management/generate-contextByReadme/${contextProject._id}`, {
         method: "POST",
-        body: JSON.stringify({ projectId: contextProject._id, question: contextQuestion.trim() }),
+        body: JSON.stringify({ readmeUrl: readmeUrl.trim(), question: contextQuestion.trim() }),
       });
-      setContextResult(result.context);
+      setContextResult({ generatedContext: result.generatedContext, totalChunks: result.totalChunks, chunkSummaries: result.chunkSummaries });
     } catch (error) {
       setContextError(error.message);
     } finally {
@@ -153,7 +154,7 @@ export default function DashboardPage() {
             </div>
             <div className="project-stats"><span>☆ {project.stars || 0}</span><span>⑂ {project.forks || 0} forks</span>{project.githubUpdatedAt && <span>Updated {new Date(project.githubUpdatedAt).toLocaleDateString()}</span>}</div>
             <button className="context-action" onClick={() => navigate(`/projects/${project._id}/kanban`)}>▦ Open Kanban board <b>→</b></button>
-            <button className="context-action" onClick={() => { setContextProject(project); setContextQuestion(""); setContextResult(null); setContextError(""); }}>✳ Generate project context <b>→</b></button>
+            <button className="context-action" onClick={() => { setContextProject(project); setReadmeUrl(""); setContextQuestion(""); setContextResult(null); setContextError(""); }}>✳ Generate project context <b>→</b></button>
           </article>)}
         </div> : <div className="workspace-empty project-empty"><div className="empty-illustration"><span>✳</span><i /><b /></div><h2>Your next project starts here.</h2><p>Choose a GitHub repository to give your work a home.</p><button className="text-action" onClick={openRepoPicker} disabled={!user?.githubConnected}>Choose a repository <b>→</b></button></div>}
       </section>
@@ -177,13 +178,15 @@ export default function DashboardPage() {
 
     {contextProject && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !contextLoading) setContextProject(null); }}>
       <section className="context-modal" role="dialog" aria-modal="true" aria-labelledby="context-modal-title">
-        <div className="repo-modal-header"><div><p className="eyebrow">AI PROJECT BRIEF</p><h2 id="context-modal-title">{contextProject.name} context</h2><p className="context-repo-name">{contextProject.githubRepoName}</p></div><button className="modal-close" onClick={() => setContextProject(null)} aria-label="Close" disabled={contextLoading}>×</button></div>
-        <label className="context-question-label" htmlFor="context-question">What would you like to understand?</label>
-        <textarea id="context-question" className="context-question" rows="2" placeholder="Ask about the project’s purpose, current status, or next steps…" value={contextQuestion} onChange={(event) => setContextQuestion(event.target.value)} />
+        <div className="repo-modal-header"><div><p className="eyebrow">BUILD YOUR PROJECT MEMORY</p><h2 id="context-modal-title">Generate context</h2><p className="context-repo-name">{contextProject.githubRepoName}</p></div><button className="modal-close" onClick={() => setContextProject(null)} aria-label="Close" disabled={contextLoading}>×</button></div>
+        <p className="context-intro">Studioo will read and summarize the README in chunks, then build a project overview.</p>
+        <div className="context-readme-panel"><label className="context-field" htmlFor="readme-url">README file URL</label><input id="readme-url" className="context-url-input" type="url" value={readmeUrl} onChange={(e) => setReadmeUrl(e.target.value)} placeholder="https://raw.githubusercontent.com/you/project/main/README.md" /><p>Use a raw.githubusercontent.com URL. README files over 2 MB are not supported.</p>
+          <label className="context-field context-question-followup" htmlFor="context-question">Question or focus <span>Optional</span></label><textarea id="context-question" className="context-question" rows="2" value={contextQuestion} onChange={(e) => setContextQuestion(e.target.value)} placeholder="For example: explain the architecture and setup steps" />
+        </div>
         {contextError && <div className="form-alert" role="alert">{contextError}</div>}
-        {contextLoading && <p className="projects-message context-loading"><span className="spinner"/> Reading the repository and preparing your brief…</p>}
-        {contextResult && <div className="context-result" aria-live="polite"><h3>Project context</h3>{typeof contextResult === "string" ? <pre>{contextResult}</pre> : Object.entries(contextResult).map(([key, value]) => <section key={key}><h4>{key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())}</h4><p>{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</p></section>)}</div>}
-        <div className="repo-modal-footer"><button className="secondary-button" onClick={() => setContextProject(null)} disabled={contextLoading}>Close</button><button className="primary-button" onClick={generateContext} disabled={contextLoading}>{contextLoading ? "Generating…" : contextResult ? "Generate again" : "Generate context"}</button></div>
+        {contextLoading && <p className="projects-message context-loading"><span className="spinner"/> Summarizing README chunks and preparing your project context…</p>}
+        {contextResult && <div className="context-result" aria-live="polite"><h3>Project context</h3>{contextResult.generatedContext && <pre>{contextResult.generatedContext}</pre>}{Number.isFinite(contextResult.totalChunks) && <p className="context-chunk-count">Analyzed {contextResult.totalChunks} README {contextResult.totalChunks === 1 ? "chunk" : "chunks"}.</p>}</div>}
+        <div className="repo-modal-footer"><button className="secondary-button" onClick={() => setContextProject(null)} disabled={contextLoading}>Close</button><button className="primary-button" onClick={generateContext} disabled={contextLoading || !readmeUrl.trim()}>{contextLoading ? "Generating…" : contextResult ? "Generate again" : "Generate context"}</button></div>
       </section>
     </div>}
   </main>;
